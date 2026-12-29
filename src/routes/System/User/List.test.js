@@ -133,6 +133,7 @@ it("queries by user name on submit and changes pages once", () => {
   fireEvent.click(screen.getByRole("button", { name: "SHENYU.SYSTEM.SEARCH" }));
   expect(dispatch).toHaveBeenLastCalledWith({
     type: "manage/fetch",
+    newSearch: true,
     payload: { userName: "member", currentPage: 1, pageSize: 12 },
   });
   dispatch.mockClear();
@@ -180,6 +181,39 @@ it("drops checked users and the old confirmation on a new search", () => {
   );
 });
 
+it.each(["repeat search", "page with a new name"])(
+  "drops checked users on a fresh query (%s)",
+  (action) => {
+    const dispatch = jest.fn();
+    const { rerender } = render(page(dispatch));
+    const selectAll = () => fireEvent.click(screen.getAllByRole("checkbox")[0]);
+    const repeat = action === "repeat search";
+    const userName = repeat ? "" : "other";
+
+    if (!repeat) {
+      fireEvent.change(screen.getByPlaceholderText("SHENYU.SYSTEM.USER.NAME"), {
+        target: { value: userName },
+      });
+    }
+    selectAll();
+    fireEvent.click(
+      repeat
+        ? screen.getByText("SHENYU.SYSTEM.SEARCH")
+        : screen.getByLabelText("Next"),
+    );
+    rerender(page(dispatch, [other], userName));
+    selectAll();
+    fireEvent.click(screen.getByText("SHENYU.SYSTEM.DELETEDATA"));
+    fireEvent.click(screen.getByText("SHENYU.COMMON.SURE"));
+    expect(dispatch).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        type: "manage/delete",
+        payload: { list: ["other"] },
+      }),
+    );
+  },
+);
+
 it("keeps checked users across pages of the same search", () => {
   const dispatch = jest.fn();
   const { rerender } = render(page(dispatch));
@@ -210,6 +244,7 @@ it("resets a page-size change once", async () => {
   await waitFor(() => expect(dispatch).toHaveBeenCalledTimes(1));
   expect(dispatch).toHaveBeenCalledWith({
     type: "manage/fetch",
+    newSearch: false,
     payload: { userName: "", currentPage: 1, pageSize: 20 },
   });
 });

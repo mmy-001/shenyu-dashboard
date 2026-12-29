@@ -61,15 +61,19 @@ it("keeps the newest user response when list requests finish out of order", asyn
   expect(state.userList.map((row) => row.userName)).toEqual(["new-user"]);
 });
 
-it("hides stale rows as soon as a different filter starts loading", () => {
+it("hides stale rows for a new search and keeps them for pagination", () => {
   const state = {
     ...model.state,
     userList: [{ id: "old" }],
     total: 30,
     latestQuery: { userName: "old", currentPage: 1 },
   };
-  const start = (userName) =>
-    model.reducers.startQuery(state, { payload: { userName, currentPage: 2 } });
+  const start = (userName, newSearch = false) =>
+    model.reducers.startQuery(state, {
+      payload: { userName, currentPage: newSearch ? 1 : 2 },
+      newSearch,
+    });
   expect(start("old").userList).toEqual(state.userList);
+  expect(start("old", true)).toMatchObject({ userList: [], total: 0 });
   expect(start("new")).toMatchObject({ userList: [], total: 0 });
 });

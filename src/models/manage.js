@@ -38,7 +38,11 @@ export default {
   effects: {
     *fetch(params, { call, put, select }) {
       const query = { ...params.payload };
-      yield put({ type: "startQuery", payload: query });
+      yield put({
+        type: "startQuery",
+        payload: query,
+        newSearch: params.newSearch,
+      });
       const json = yield call(getAllUsers, query);
       const latestQuery = yield select((state) => state.manage.latestQuery);
       if (latestQuery !== query) return;
@@ -146,9 +150,9 @@ export default {
   },
 
   reducers: {
-    startQuery(state, { payload }) {
+    startQuery(state, { payload, newSearch }) {
       // Hide stale rows before an overlapping request can re-enable selection.
-      if (payload.userName !== state.latestQuery?.userName) {
+      if (newSearch || payload.userName !== state.latestQuery?.userName) {
         return { ...state, latestQuery: payload, userList: [], total: 0 };
       }
       return { ...state, latestQuery: payload };

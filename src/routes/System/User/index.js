@@ -73,11 +73,12 @@ export default class Manage extends Component {
     this.setState({ selectedRowKeys });
   };
 
-  getAllUsers = () => {
+  getAllUsers = ({ newSearch = false } = {}) => {
     const { dispatch } = this.props;
     const { userName, currentPage, pageSize } = this.state;
     dispatch({
       type: "manage/fetch",
+      newSearch,
       payload: {
         userName,
         currentPage,
@@ -173,7 +174,9 @@ export default class Manage extends Component {
   };
 
   searchClick = () => {
-    this.setState({ currentPage: 1 }, this.getAllUsers);
+    this.setState({ currentPage: 1, selectedRowKeys: [] }, () =>
+      this.getAllUsers({ newSearch: true }),
+    );
   };
 
   deleteClick = () => {
